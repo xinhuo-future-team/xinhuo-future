@@ -42,3 +42,9 @@ test("growth map export contains the animated four-year river", async () => {
   assert.match(html, /大学四年成长河流/);
   assert.match(html, /journey-river-progress/);
 });
+
+test("dashboard export keeps a copy of the animated four-year river", async () => {
+  const html = await readFile(`${projectRoot}/out/dashboard.html`, "utf8");
+  assert.match(html, /大学四年成长河流/);
+  assert.match(html, /journey-river-progress/);
+});

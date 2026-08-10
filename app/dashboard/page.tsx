@@ -3,6 +3,7 @@
 import { apiFetch } from "@/modules/shared/api/bmob-api";
 import { AnimatedBarChart, AnimatedDonutChart, VizSkeleton, type VizDatum } from "@/modules/shared/components/DataViz";
 import PortalFrame, { useStudentProfile } from "@/modules/shared/components/PortalFrame";
+import FourYearJourney from "@/modules/group-2-growth/components/FourYearJourney";
 import {
   ArrowUpRight,
   BookOpenText,
@@ -28,6 +29,26 @@ const features = [
 
 const months = ["1 月", "2 月", "3 月", "4 月", "5 月", "6 月", "7 月", "8 月", "9 月", "10 月", "11 月", "12 月"];
 const days = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
+const journeyLabels = ["大一上", "大一下", "大二上", "大二下", "大三上", "大三下", "大四上", "大四下"];
+const journeyThemes = [
+  "适应大学，认识自己和专业",
+  "拓宽边界，找到值得投入的方向",
+  "能力筑基，把知识变成作品",
+  "项目实践，让能力变成经历",
+  "理解职业，准备第一次实习",
+  "进入真实场景，验证职业方向",
+  "聚焦去向，把准备转化为结果",
+  "完成毕业，平稳走向下一站",
+];
+
+function getCurrentSemester(grade: string) {
+  const entryYear = Number(grade.match(/\d{4}/)?.[0]);
+  if (!entryYear) return 0;
+  const now = new Date();
+  const academicYear = now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1;
+  const term = now.getMonth() >= 8 ? 0 : 1;
+  return Math.max(0, Math.min(7, (academicYear - entryYear) * 2 + term));
+}
 
 type DashboardStats = {
   verifiedTasks: number;
@@ -35,16 +56,23 @@ type DashboardStats = {
   abilityScore: number;
   verifiedEvidence: number;
   dimensions: VizDatum[];
+  journeyProgress: number[];
 };
 
-const initialStats: DashboardStats = { verifiedTasks: 0, pendingTasks: 0, abilityScore: 0, verifiedEvidence: 0, dimensions: [] };
+const initialStats: DashboardStats = { verifiedTasks: 0, pendingTasks: 0, abilityScore: 0, verifiedEvidence: 0, dimensions: [], journeyProgress: Array(8).fill(0) };
 
 export default function Dashboard() {
   const profile = useStudentProfile();
+  const currentSemester = getCurrentSemester(profile.grade);
+  const [selectedJourneySemester, setSelectedJourneySemester] = useState(currentSemester);
   const [greeting, setGreeting] = useState("");
   const [dateStr, setDateStr] = useState("");
   const [growthStats, setGrowthStats] = useState(initialStats);
   const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    setSelectedJourneySemester(currentSemester);
+  }, [currentSemester]);
 
   useEffect(() => {
     const now = new Date();
@@ -53,15 +81,24 @@ export default function Dashboard() {
     setDateStr(`${months[now.getMonth()]} ${now.getDate()} 日，${days[now.getDay()]}`);
     Promise.all([apiFetch("/api/growth-path"), apiFetch("/api/portrait")])
       .then(async ([tasksResponse, portraitResponse]) => {
-        const tasksBody = await tasksResponse.json() as { tasks?: Array<{ evidenceStatus: string }> };
+        const tasksBody = await tasksResponse.json() as { tasks?: Array<{ evidenceStatus: string; semesterIndex?: number; isCustom?: boolean }> };
         const portraitBody = await portraitResponse.json() as { portrait?: { overallScore: number; verifiedEvidence: number; dimensions?: Array<{ name: string; score: number; evidenceCount: number }> } };
         if (!tasksResponse.ok || !portraitResponse.ok) return;
+        const tasks = tasksBody.tasks ?? [];
+        const journeyProgress = journeyLabels.map((_, semesterIndex) => {
+          const semesterTasks = tasks.filter(item => item.semesterIndex === semesterIndex);
+          const customTaskCount = semesterTasks.filter(item => item.isCustom).length;
+          const totalTasks = 4 + customTaskCount;
+          const verifiedTasks = semesterTasks.filter(item => item.evidenceStatus === "verified").length;
+          return Math.round(Math.min(totalTasks, verifiedTasks) / totalTasks * 100);
+        });
         setGrowthStats({
-          verifiedTasks: (tasksBody.tasks ?? []).filter(item => item.evidenceStatus === "verified").length,
-          pendingTasks: (tasksBody.tasks ?? []).filter(item => item.evidenceStatus === "pending").length,
+          verifiedTasks: tasks.filter(item => item.evidenceStatus === "verified").length,
+          pendingTasks: tasks.filter(item => item.evidenceStatus === "pending").length,
           abilityScore: portraitBody.portrait?.overallScore ?? 0,
           verifiedEvidence: portraitBody.portrait?.verifiedEvidence ?? 0,
           dimensions: (portraitBody.portrait?.dimensions ?? []).map(item => ({ label: item.name, value: item.score, detail: `${item.evidenceCount} 条证据参与计算` })),
+          journeyProgress,
         });
       })
       .catch(() => null)
@@ -92,6 +129,13 @@ export default function Dashboard() {
         <div><strong>{loading ? "-" : growthStats.abilityScore}</strong><span>证据能力指数</span><small>{growthStats.verifiedEvidence} 条已核验佐证</small></div>
       </div>
     </section>
+
+    <FourYearJourney
+      semesters={journeyLabels.map((label, index) => ({ label, theme: journeyThemes[index], progress: growthStats.journeyProgress[index] ?? 0 }))}
+      currentIndex={currentSemester}
+      selectedIndex={selectedJourneySemester}
+      onSelect={setSelectedJourneySemester}
+    />
 
     <section className="dashboard-viz-grid">
       {loading ? <><VizSkeleton /><VizSkeleton /></> : <>
