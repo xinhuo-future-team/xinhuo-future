@@ -33,6 +33,9 @@ else
   exit 1
 fi
 
-"$tcb_bin" fn deploy xinhuo-api --env-id "$env_id" --dir functions/xinhuo-api --force
+(
+  cd functions/xinhuo-api
+  "$tcb_bin" fn deploy xinhuo-api --env-id "$env_id" --dir . --force
+)
 "$tcb_bin" hosting deploy out / --env-id "$env_id"
 echo "部署命令已完成，请继续验证 /api/health、首页和 /interview。"
