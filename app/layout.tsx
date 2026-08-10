@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./xinhuo-redesign.css";
+import RouteMotionProvider from "@/modules/shared/motion/RouteMotionProvider";
 
 export const metadata: Metadata = {
   metadataBase: new URL(
@@ -32,7 +34,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="zh-CN">
-      <body>{children}</body>
+      <body><RouteMotionProvider>{children}</RouteMotionProvider></body>
     </html>
   );
 }

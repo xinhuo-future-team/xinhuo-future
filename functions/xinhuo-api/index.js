@@ -7,71 +7,19 @@
  * 数据库访问身份及云存储权限都不下发到前端。
  */
 const crypto = require("node:crypto");
-const { parseResumeDocument, ResumeDocumentError } = require("./document-parser");
-const { parseResumeStructure } = require("./resume-structure");
+const { parseResumeDocument, ResumeDocumentError } = require("./domains/group-1-interview/document-parser");
+const { parseResumeStructure } = require("./domains/group-1-interview/resume-structure");
 const {
   ResumeChunkError,
   validateResumeUploadId,
   validateResumeChunk,
   assembleResumeChunks,
-} = require("./resume-chunks");
-
-/* ── TC3-HMAC-SHA256 签名工具 ── */
-function sha256Hex(data, key) {
-  if (key) return crypto.createHmac("sha256", key).update(data).digest("hex");
-  return crypto.createHash("sha256").update(data).digest("hex");
-}
-function tc3Sign(secretId, secretKey, service, host, action, version, region, payload) {
-  const timestamp = Math.floor(Date.now() / 1000);
-  const date = new Date(timestamp * 1000).toISOString().slice(0, 10).replace(/-/g, "-");
-  const algorithm = "TC3-HMAC-SHA256";
-  const httpRequestMethod = "POST";
-  const canonicalUri = "/";
-  const canonicalQueryString = "";
-  const contentType = "application/json; charset=utf-8";
-  const canonicalHeaders = `content-type:${contentType}\nhost:${host}\nx-tc-action:${action.toLowerCase()}\n`;
-  const signedHeaders = "content-type;host;x-tc-action";
-  const hashedPayload = sha256Hex(payload);
-  const canonicalRequest = `${httpRequestMethod}\n${canonicalUri}\n${canonicalQueryString}\n${canonicalHeaders}\n${signedHeaders}\n${hashedPayload}`;
-  const credentialScope = `${date}/${service}/tc3_request`;
-  const hashedCanonicalRequest = sha256Hex(canonicalRequest);
-  const stringToSign = `${algorithm}\n${timestamp}\n${credentialScope}\n${hashedCanonicalRequest}`;
-  const secretDate = sha256Hex(date, `TC3${secretKey}`);
-  const secretService = sha256Hex(service, Buffer.from(secretDate, "hex"));
-  const secretSigning = sha256Hex("tc3_request", Buffer.from(secretService, "hex"));
-  const signature = sha256Hex(stringToSign, Buffer.from(secretSigning, "hex"));
-  const authorization = `${algorithm} Credential=${secretId}/${credentialScope}, SignedHeaders=${signedHeaders}, Signature=${signature}`;
-  return { authorization, timestamp, contentType, host };
-}
-
-function getTencentCredentials() {
-  return {
-    secretId: process.env.TENCENT_SECRET_ID || process.env.TENCENTCLOUD_SECRETID || "",
-    secretKey: process.env.TENCENT_SECRET_KEY || process.env.TENCENTCLOUD_SECRETKEY || "",
-    token: process.env.TENCENT_TOKEN || process.env.TENCENTCLOUD_SESSIONTOKEN || "",
-  };
-}
-
-async function tc3Request(secretId, secretKey, service, host, action, version, region, payload, token = "") {
-  const sign = tc3Sign(secretId, secretKey, service, host, action, version, region, JSON.stringify(payload));
-  const headers = {
-    "Content-Type": sign.contentType,
-    "Host": host,
-    "X-TC-Action": action,
-    "X-TC-Version": version,
-    "X-TC-Timestamp": String(sign.timestamp),
-    "Authorization": sign.authorization,
-  };
-  if (region) headers["X-TC-Region"] = region;
-  if (token) headers["X-TC-Token"] = token;
-  const response = await fetch(`https://${host}`, {
-    method: "POST",
-    headers,
-    body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(15000),
-  });
-  return response.json();
-}
+} = require("./domains/group-1-interview/resume-chunks");
+const { MODEL_PROVIDERS } = require("./domains/group-1-interview/config");
+const { getTencentCredentials, tc3Request } = require("./domains/group-1-interview/tencent-speech");
+const { ABILITY_DIMENSIONS, SOURCE_META, CAREER_PROFILES } = require("./domains/group-2-growth/constants");
+const { deriveRequirements } = require("./domains/group-3-career/rules");
+const { routeOwner } = require("./domains/manifest");
 
 const tcb = require("@cloudbase/node-sdk");
 
@@ -100,16 +48,6 @@ const IMNU_COLLEGES = new Set([
   "教育学院", "蒙古学学院", "民族学人类学学院", "文学院", "新闻传播学院", "马克思主义学院", "历史文化学院", "经济管理学院", "国家治理学院", "旅游学院", "外国语学院", "数学科学学院", "物理与电子信息学院", "化学与环境科学学院", "生命科学与技术学院", "地理科学学院", "计算机科学技术学院", "心理学院", "音乐学院", "体育学院", "美术学院", "设计学院", "国际交流学院", "继续教育学院", "科学技术史研究院", "中共党史党建学院", "未来科学与技术学院", "中华民族共同体学院", "人工智能学院",
 ]);
 const COLLEGE_ALIASES = new Map([["计算机科学与技术学院", "计算机科学技术学院"]]);
-const ABILITY_DIMENSIONS = ["专业学习", "项目实践", "创新探索", "沟通协作", "职业准备"];
-const SOURCE_META = {
-  course_record: { label: "课程成绩或教务记录", reliability: 90 },
-  project_artifact: { label: "项目作品或交付物", reliability: 82 },
-  competition_certificate: { label: "竞赛成绩或正式证书", reliability: 92 },
-  teacher_review: { label: "教师或导师评价", reliability: 95 },
-  peer_review: { label: "团队成员或同伴评价", reliability: 70 },
-  self_report: { label: "个人复盘或自述", reliability: 45 },
-};
-
 let collectionsReady = false;
 
 function now() { return Date.now(); }
@@ -1039,7 +977,7 @@ async function handleMentors(event, method, query) {
   if (method !== "GET") return fail(405, "不支持的请求方法");
   const requested = canonicalCollege(query.college || "人工智能学院");
   if (!requested) return fail(400, "院系不在学校二级学院官方目录中");
-  const snapshot = require("./faculty.json");
+  const snapshot = require("./domains/group-2-growth/faculty.json");
   const source = snapshot.colleges.find(item => item.name === requested);
   if (!source) return fail(404, "该学院目录暂未建立");
   const colleges = snapshot.colleges.map(directorySummary);
@@ -1058,15 +996,6 @@ async function handleMentors(event, method, query) {
     },
   });
 }
-
-const CAREER_PROFILES = [
-  { id: "exploration", label: "探索方向", description: "先建立五维基础证据，再根据真实体验收敛方向。", thresholds: [45, 40, 35, 40, 30], weights: [24, 22, 20, 18, 16] },
-  { id: "backend", label: "后端开发", description: "以计算机基础、工程实践和问题定位能力为核心。", thresholds: [78, 82, 56, 62, 68], weights: [28, 34, 12, 10, 16] },
-  { id: "algorithm", label: "算法工程师", description: "强调数学基础、算法实验和可复现项目。", thresholds: [86, 76, 82, 58, 66], weights: [34, 24, 27, 6, 9] },
-  { id: "data", label: "数据分析", description: "强调数据处理、业务理解、分析表达与作品展示。", thresholds: [72, 76, 62, 72, 70], weights: [24, 28, 16, 17, 15] },
-  { id: "product", label: "产品经理", description: "强调问题发现、协作推进、结果验证与职业表达。", thresholds: [58, 72, 74, 86, 78], weights: [10, 23, 24, 27, 16] },
-  { id: "postgraduate", label: "升学科研", description: "强调学业基础、科研探索、学术表达和持续研究证据。", thresholds: [88, 68, 86, 65, 60], weights: [36, 15, 32, 10, 7] },
-];
 
 async function handleDecision(event, method, payload, query) {
   const auth = await requireUser(event);
@@ -1116,27 +1045,6 @@ async function handleDecision(event, method, payload, query) {
     formula: "优先级由能力差距、目标权重、紧迫度和可执行性共同计算",
     generatedAt: new Date().toISOString(),
   }, profiles: CAREER_PROFILES.map(({ id, label, description }) => ({ id, label, description })) });
-}
-
-const requirementRules = [
-  ["Java / Spring", "项目实践", ["java", "spring"]],
-  ["Go / 服务端", "项目实践", ["golang", "go语言", "服务端"]],
-  ["Python", "专业学习", ["python"]],
-  ["数据库与 SQL", "项目实践", ["mysql", "postgresql", "sql", "redis", "数据库"]],
-  ["机器学习 / 深度学习", "创新探索", ["机器学习", "深度学习", "pytorch", "tensorflow", "算法"]],
-  ["需求与产品思维", "沟通协作", ["需求分析", "用户研究", "产品", "原型"]],
-  ["沟通与团队协作", "沟通协作", ["沟通", "协作", "团队", "表达"]],
-  ["职业材料与面试准备", "职业准备", ["简历", "面试", "实习", "求职"]],
-];
-
-function deriveRequirements(title, description) {
-  const text = `${title}\n${description}`.toLowerCase();
-  const rows = requirementRules.filter(rule => rule[2].some(keyword => text.includes(keyword))).map((rule, index) => ({
-    id: `req-${index + 1}`, label: rule[0], dimension: rule[1],
-    priority: /必须|要求|掌握|熟悉/.test(text) ? "required" : "preferred",
-    keywords: rule[2],
-  }));
-  return rows.length ? rows : [{ id: "req-core", label: "岗位核心能力", dimension: "职业准备", priority: "required", keywords: [] }];
 }
 
 async function listCareerJobs(user) {
@@ -1364,15 +1272,6 @@ async function handleInterview(event, method, payload) {
   await addAudit("interview.completed", { actorUserId: auth.user.id, targetType: "interview_session", targetId: id, details: { targetRole, difficulty, score: report.overallScore } });
   return output(201, { id, report });
 }
-
-const MODEL_PROVIDERS = {
-  deepseek: { label: "DeepSeek", endpoint: "https://api.deepseek.com/chat/completions" },
-  kimi: { label: "Kimi", endpoint: "https://api.moonshot.cn/v1/chat/completions" },
-  glm: { label: "智谱 GLM", endpoint: "https://open.bigmodel.cn/api/paas/v4/chat/completions" },
-  qwen: { label: "通义千问", endpoint: "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions" },
-  mimo: { label: "小米 MiMo", endpoint: "https://api.xiaomimimo.com/v1/chat/completions" },
-  doubao: { label: "豆包", endpoint: "https://ark.cn-beijing.volces.com/api/v3/chat/completions" },
-};
 
 function parseModelJson(text) {
   const source = String(text || "").replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
@@ -1885,6 +1784,8 @@ async function dispatch(event) {
   const query = requestQuery(event);
   const payload = parseBody(event);
   await ensureCollections();
+  const domain = routeOwner(path);
+  if (!domain) return fail(404, "接口不存在或尚未迁移");
 
   if (path === "/health" && method === "GET") return output(200, { ok: true, service: "xinhuo-api", storage: "cloudbase-nosql", mode: "serverless", time: now() });
   if (path === "/auth/register" && method === "POST") {
@@ -1952,7 +1853,7 @@ async function dispatch(event) {
   if (path === "/interview/tts") return handleTts(event, method, payload);
   if (path === "/interview/speech-metrics") return handleSpeechMetrics(event, method, payload);
   if (path === "/interview/model") return handleInterviewModel(event, method, payload);
-  return fail(404, "接口不存在或尚未迁移");
+  return fail(404, `接口已归属 ${domain}，但尚未完成路由绑定`);
 }
 
 exports.main = async (event) => {

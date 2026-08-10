@@ -153,6 +153,7 @@ export default function VirtualInterviewer({
   const audioLevelRef = useRef(audioLevel);
   const rigRef = useRef<Rig | null>(null);
   const reducedMotionRef = useRef(false);
+  const requestRenderRef = useRef<(() => void) | null>(null);
   const poseRef = useRef<Pose>({
     headTilt: 0,
     headTurn: 0,
@@ -173,7 +174,7 @@ export default function VirtualInterviewer({
     camera.position.set(0, 0.25, 5.5);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -205,6 +206,8 @@ export default function VirtualInterviewer({
     reducedMotionRef.current = reducedMotion;
     let frame = 0;
     let disposed = false;
+    let inViewport = true;
+    let pageVisible = document.visibilityState === "visible";
     const startedAt = Date.now();
 
     const resize = () => {
@@ -213,13 +216,15 @@ export default function VirtualInterviewer({
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
+      renderer.render(scene, camera);
     };
     const observer = new ResizeObserver(resize);
     observer.observe(mount);
     resize();
 
     const render = () => {
-      if (disposed) return;
+      frame = 0;
+      if (disposed || !inViewport || !pageVisible) return;
       const t = (Date.now() - startedAt) / 1000;
       const current = stateRef.current;
       const motion = reducedMotion ? 0 : 1;
@@ -244,16 +249,42 @@ export default function VirtualInterviewer({
       rig.head.position.y = voiceBounce;
 
       renderer.render(scene, camera);
-      frame = requestAnimationFrame(render);
+      if (!reducedMotion) frame = requestAnimationFrame(render);
     };
+    const requestRender = () => {
+      if (disposed || frame || !inViewport || !pageVisible) return;
+      if (reducedMotion) render();
+      else frame = requestAnimationFrame(render);
+    };
+    requestRenderRef.current = requestRender;
+
+    const intersectionObserver = new IntersectionObserver(entries => {
+      inViewport = entries[0]?.isIntersecting ?? true;
+      if (!inViewport && frame) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+      } else requestRender();
+    }, { rootMargin: "80px" });
+    intersectionObserver.observe(mount);
+    const onVisibilityChange = () => {
+      pageVisible = document.visibilityState === "visible";
+      if (!pageVisible && frame) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+      } else requestRender();
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
     render();
 
     return () => {
       disposed = true;
       cancelAnimationFrame(frame);
       observer.disconnect();
+      intersectionObserver.disconnect();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
       gsap.killTweensOf(poseState);
       rigRef.current = null;
+      requestRenderRef.current = null;
       renderer.dispose();
       renderer.domElement.remove();
       scene.traverse(object => {
@@ -279,6 +310,7 @@ export default function VirtualInterviewer({
 
     if (reducedMotionRef.current) {
       Object.assign(poseRef.current, target);
+      requestRenderRef.current?.();
       return;
     }
 

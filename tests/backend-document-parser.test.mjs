@@ -9,7 +9,7 @@ const {
   MAX_RESUME_BYTES,
   ResumeDocumentError,
   parseResumeDocument,
-} = require("../functions/xinhuo-api/document-parser.js");
+} = require("../functions/xinhuo-api/domains/group-1-interview/document-parser.js");
 
 function toPayload(fileName, buffer) {
   return {

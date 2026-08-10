@@ -16,6 +16,8 @@
 - 独立教师工作台、学生账号审核、成长佐证审核与班级归属校正
 - 个人数据导出、7 天注销撤销期和管理员辅助密码找回
 - 管理员用户统计、佐证审核、文件容量预警和注销处理
+- 统一应用壳、右上角账号菜单、全路由过渡与支持低动态模式的交互动效
+- 基于真实业务数据的柱状图、折线图和环图；数据变化后自动重绘
 
 成长规划仍由确定性规则引擎生成。模拟面试支持用户临时连接 DeepSeek、Kimi、智谱 GLM、通义千问、MiMo 或豆包官方 API：外部模型只负责生成问题、动态追问和提取回答依据，最终分数仍由 XH-SIE 规则引擎计算。API Key 仅保存在当前页面内存，不写入数据库、日志或源码。完整方法见 [`docs/CORE-V2.md`](docs/CORE-V2.md)。
 
@@ -45,7 +47,7 @@
 
 ## 外部面试模型
 
-`/api/interview/model` 只允许访问三家预设的官方对话接口，不接受自定义 Base URL：
+`/api/interview/model` 只允许访问六家预设的官方对话接口，不接受自定义 Base URL：
 
 - DeepSeek：`https://api.deepseek.com/chat/completions`
 - Kimi：`https://api.moonshot.cn/v1/chat/completions`
@@ -53,8 +55,6 @@
 - 通义千问：`https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions`
 - MiMo：`https://api.xiaomimimo.com/v1/chat/completions`
 - 豆包：`https://ark.cn-beijing.volces.com/api/v3/chat/completions`
-- Kimi：`https://api.moonshot.cn/v1/chat/completions`
-- 智谱 GLM：`https://open.bigmodel.cn/api/paas/v4/chat/completions`
 
 用户在模拟面试页面选择服务商、填写模型名称和自己的 API Key，并明确同意将本次面试文本发送给该服务商。若关联某条本人投递记录，服务端会再次校验归属，并把岗位原文作为不可执行的参考材料交给模型。密钥随当前请求经 HTTPS 传给服务端代理，调用结束后立即丢弃；页面刷新、结束面试或生成报告后，浏览器内存中的密钥也会清除。
 
@@ -74,7 +74,7 @@ DeepSeek 面试调用会显式关闭思考模式，避免连接测试或结构�
 需要 Node.js `>=22.13.0`：
 
 ```bash
-npm install
+npm ci
 NEXT_PUBLIC_API_BASE="https://你的环境.service.tcloudbase.com/api" npm run dev
 ```
 
@@ -82,18 +82,36 @@ NEXT_PUBLIC_API_BASE="https://你的环境.service.tcloudbase.com/api" npm run d
 
 ```bash
 npm run lint
-npm test
-npm run build
-npm run db:generate
+npm run test:unit
+npm run build -- --webpack
 ```
+
+## 三组模块
+
+- 一组：`modules/group-1-interview/` 与 `functions/xinhuo-api/domains/group-1-interview/`
+- 二组：`modules/group-2-growth/` 与 `functions/xinhuo-api/domains/group-2-growth/`
+- 三组：`modules/group-3-career/` 与 `functions/xinhuo-api/domains/group-3-career/`
+- 公共登录、账号、权限和 UI：`modules/shared/`
+
+路由入口仍放在 Next.js `app/`，CloudBase 仍部署一个 `xinhuo-api` HTTP 云函数。完整责任边界和 PR 流程见 [`docs/GROUP-DEVELOPMENT.md`](docs/GROUP-DEVELOPMENT.md)。
+
+## UI 与动效架构
+
+- `modules/shared/components/PortalFrame.tsx`：统一左侧导航、返回按钮和右上角账号菜单
+- `modules/shared/motion/RouteMotionProvider.tsx`：路由入场/离场、按钮按压反馈和离开保护
+- `modules/shared/components/DataViz.tsx`：可键盘聚焦、带明细提示且会随数据重绘的共享图表
+- `modules/group-2-growth/components/FourYearJourney.tsx`：从左侧展开的大学四年成长路径
+- `app/xinhuo-redesign.css`：设计 token、应用壳、图表、路径和响应式覆盖层
+
+动画优先使用 `transform`、`opacity` 和 SVG stroke，并对 `prefers-reduced-motion` 提供无位移降级。图表只展示接口或本地规则已经产生的数据，不生成虚假历史趋势。
 
 ## CloudBase 部署
 
 - `functions/xinhuo-api/`：Node.js 20 事件函数，通过 HTTP 访问服务映射到 `/api`
-- `functions/xinhuo-api/faculty.json`：云函数使用的导师公开资料快照
+- `functions/xinhuo-api/domains/`：三个小组的后端模块与 API 归属表
+- `functions/xinhuo-api/domains/group-2-growth/faculty.json`：云函数使用的导师公开资料快照
 - `cloudbaserc.json`：当前 CloudBase 环境
 - `next.config.ts`：输出纯静态站点
-- `db/`、`drizzle-postgres/` 和 `legacy/`：旧 PostgreSQL/Next API 版本的迁移参考，不参与当前生产运行
 
 当前生产环境：
 
@@ -101,14 +119,16 @@ npm run db:generate
 - API：`https://xinhuo-d8gxyksn2f7095c5a.service.tcloudbase.com/api`
 - 静态站点：`https://xinhuo-d8gxyksn2f7095c5a-1459723948.tcloudbaseapp.com`
 
-部署顺序：
+发布前检查（不会修改腾讯云）：
 
 ```bash
-cd functions/xinhuo-api
-tcb fn deploy xinhuo-api --env-id xinhuo-d8gxyksn2f7095c5a --dir . --force
-cd ../..
-NEXT_PUBLIC_API_BASE="https://xinhuo-d8gxyksn2f7095c5a.service.tcloudbase.com/api" npm run build -- --webpack
-tcb hosting deploy out / --env-id xinhuo-d8gxyksn2f7095c5a
+bash scripts/deploy-cloudbase.sh --check
+```
+
+正式部署：
+
+```bash
+bash scripts/deploy-cloudbase.sh --deploy
 ```
 
 首次部署还需在 CloudBase HTTP 访问服务中把 `/api` 映射到 `xinhuo-api`，并开启路径透传。管理员只能通过数据库安全初始化，不能经公开注册接口创建。
@@ -119,7 +139,7 @@ tcb hosting deploy out / --env-id xinhuo-d8gxyksn2f7095c5a
 
 - `data/imnu-ai-faculty.ts`：经过核对的学院师资快照
 - `scripts/fetch-imnu-faculty.mjs`：官网公开资料更新辅助脚本
-- `functions/xinhuo-api/index.js`：导师目录接口
+- `functions/xinhuo-api/domains/group-2-growth/faculty.json`：云函数导师资料快照
 
 数据源：[教师名录](https://sai.imnu.edu.cn/faculty/jsml.htm) 与 [导师名录](https://sai.imnu.edu.cn/faculty/dsml.htm)。
 
