@@ -2,6 +2,7 @@
 
 import { apiFetch, cachedUserProfile, subscribeUserProfile } from "@/modules/shared/api/bmob-api";
 import { useRouteMotion } from "@/modules/shared/motion/RouteMotionProvider";
+import { MotionPreference, useMotionPreference } from "@/modules/shared/motion/motion-preference";
 import {
   ArrowLeft,
   Bell,
@@ -51,6 +52,11 @@ export type Profile = {
 const fallback: Profile = { id: 0, name: "账户", college: "", major: "个人资料", className: "", studentId: "", grade: "", email: "", phone: "", bio: "", role: "unknown", accountStatus: "active", accountReviewNote: "", forcePasswordChange: false, targetRole: "探索方向", developmentTrack: "exploration", interests: [], consentAt: null };
 const validRoles = new Set<Profile["role"]>(["student", "teacher", "counselor", "college_admin", "school_admin", "admin"]);
 const roleLabels: Record<Profile["role"], string> = { unknown: "正在核验", student: "学生", teacher: "教师", counselor: "辅导员", college_admin: "学院管理员", school_admin: "学校管理员", admin: "平台管理员" };
+const motionOptions: { label: string; value: MotionPreference }[] = [
+  { value: "full", label: "完整动效" },
+  { value: "reduced", label: "减少动效" },
+  { value: "system", label: "跟随系统" },
+];
 
 function clientProfileSnapshot() {
   const cached = cachedUserProfile<Profile>();
@@ -125,6 +131,7 @@ export default function PortalFrame({
 }) {
   const profile = useStudentProfile();
   const { goBack } = useRouteMotion();
+  const { preference: motionPreference, setPreference: setMotionPreference, systemReducedMotion } = useMotionPreference();
   const [storageWarning, setStorageWarning] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -160,6 +167,11 @@ export default function PortalFrame({
         : [];
   const homeHref = profile.role === "student" ? "/dashboard" : ["teacher", "counselor"].includes(profile.role) ? "/teacher" : ["college_admin", "school_admin", "admin"].includes(profile.role) ? "/admin" : "/";
   const groups = [...new Set(visibleNav.map(item => item.group))];
+  const motionDescription = motionPreference === "system"
+    ? `当前系统：${systemReducedMotion ? "减少动效" : "完整动效"}`
+    : motionPreference === "reduced"
+      ? "已减少位移与闪动反馈"
+      : "已开启完整过渡与反馈";
 
   return <main className={`app-shell ${collapsed ? "sidebar-collapsed" : ""}`}>
     <button className={`app-sidebar-scrim ${mobileOpen ? "visible" : ""}`} aria-label="关闭导航" onClick={() => setMobileOpen(false)} />
@@ -202,18 +214,34 @@ export default function PortalFrame({
           <span className="app-cloud-status"><i />腾讯云同步正常</span>
           <Link className="app-topbar-icon" href={profile.role === "student" ? "/growth-map" : homeHref} aria-label="成长提醒"><Bell size={20} weight="duotone" />{storageWarning && <i />}</Link>
           <div className="app-profile-menu" ref={profileMenuRef}>
-            <button className="app-profile-trigger" onClick={() => setProfileOpen(value => !value)} aria-expanded={profileOpen} aria-haspopup="menu">
+            <button className="app-profile-trigger" onClick={() => setProfileOpen(value => !value)} aria-expanded={profileOpen} aria-haspopup="dialog">
               <span className="app-profile-avatar">{(profile.name || "账").slice(0, 1)}</span>
               <span className="app-profile-copy"><b>{profile.name}</b><small>{roleLabels[profile.role]}</small></span>
               <CaretDown size={14} weight="bold" />
             </button>
-            {profileOpen && <div className="app-profile-popover" role="menu">
+            {profileOpen && <div className="app-profile-popover" role="dialog" aria-label="账户与设置">
               <header><span className="app-profile-avatar large">{(profile.name || "账").slice(0, 1)}</span><div><b>{profile.name}</b><small>{profile.studentId || roleLabels[profile.role]}</small><p>{profile.major || profile.college || "个人资料"}</p></div></header>
               <nav>
-                <Link href="/account#profile" role="menuitem" onClick={() => setProfileOpen(false)}><IdentificationCard size={19} weight="duotone" /><span><b>个人信息</b><small>姓名、专业与发展目标</small></span></Link>
-                <Link href="/account#security" role="menuitem" onClick={() => setProfileOpen(false)}><LockKey size={19} weight="duotone" /><span><b>账号安全</b><small>密码与登录设备</small></span></Link>
-                <Link href="/account#data-rights" role="menuitem" onClick={() => setProfileOpen(false)}><UserCircleGear size={19} weight="duotone" /><span><b>设置与隐私</b><small>数据导出与注销</small></span></Link>
+                <Link href="/account#profile" onClick={() => setProfileOpen(false)}><IdentificationCard size={19} weight="duotone" /><span><b>个人信息</b><small>姓名、专业与发展目标</small></span></Link>
+                <Link href="/account#security" onClick={() => setProfileOpen(false)}><LockKey size={19} weight="duotone" /><span><b>账号安全</b><small>密码与登录设备</small></span></Link>
+                <Link href="/account#data-rights" onClick={() => setProfileOpen(false)}><UserCircleGear size={19} weight="duotone" /><span><b>设置与隐私</b><small>数据导出与注销</small></span></Link>
               </nav>
+              <section className="app-motion-setting" aria-labelledby="app-motion-setting-label">
+                <div className="app-motion-setting-head">
+                  <Sparkle size={18} weight="duotone" aria-hidden="true" />
+                  <span><b id="app-motion-setting-label">动效偏好</b><small>{motionDescription}</small></span>
+                </div>
+                <div className="app-motion-options" role="radiogroup" aria-labelledby="app-motion-setting-label">
+                  {motionOptions.map(option => <button
+                    key={option.value}
+                    type="button"
+                    className={motionPreference === option.value ? "active" : ""}
+                    role="radio"
+                    aria-checked={motionPreference === option.value}
+                    onClick={() => setMotionPreference(option.value)}
+                  >{option.label}</button>)}
+                </div>
+              </section>
               <button className="app-profile-logout" onClick={logout}><SignOut size={18} /><span>退出登录</span></button>
             </div>}
           </div>

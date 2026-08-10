@@ -69,8 +69,8 @@ export default function Dashboard() {
   }, []);
 
   const evidenceData: VizDatum[] = [
-    { label: "已核验", value: growthStats.verifiedEvidence, detail: "已进入能力画像与进度计算", color: "#3f8f72" },
-    { label: "待审核", value: growthStats.pendingTasks, detail: "审核通过前不会增加成长进度", color: "#f3b43f" },
+    { label: "已核验", value: growthStats.verifiedEvidence, detail: "已进入能力画像与进度计算", color: "var(--chart-blue-2)" },
+    { label: "待审核", value: growthStats.pendingTasks, detail: "审核通过前不会增加成长进度", color: "var(--chart-blue-5)" },
   ];
 
   return <PortalFrame

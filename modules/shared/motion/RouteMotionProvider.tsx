@@ -3,6 +3,7 @@
 import { useGSAP } from "@gsap/react";
 import { gsap } from "gsap";
 import { usePathname, useRouter } from "next/navigation";
+import { useMotionPreference } from "./motion-preference";
 import {
   createContext,
   MouseEvent as ReactMouseEvent,
@@ -52,14 +53,15 @@ export default function RouteMotionProvider({ children }: { children: ReactNode 
   const streakRef = useRef<HTMLDivElement>(null);
   const navigationTimeline = useRef<gsap.core.Timeline | null>(null);
   const navigating = useRef(false);
-
-  const reducedMotion = useCallback(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches, []);
+  const enteredPathname = useRef<string | null>(null);
+  const pressRipples = useRef<Set<HTMLSpanElement>>(new Set());
+  const { reducedMotion } = useMotionPreference();
 
   const runExit = useCallback((complete: () => void) => {
     if (navigating.current) return;
     navigating.current = true;
     navigationTimeline.current?.kill();
-    if (reducedMotion()) {
+    if (reducedMotion) {
       complete();
       return;
     }
@@ -91,11 +93,20 @@ export default function RouteMotionProvider({ children }: { children: ReactNode 
 
   useGSAP(() => {
     navigating.current = false;
-    if (reducedMotion()) {
+    navigationTimeline.current?.kill();
+    navigationTimeline.current = null;
+    if (reducedMotion) {
+      gsap.set(stageRef.current, { clearProps: "all", autoAlpha: 1 });
+      gsap.set(streakRef.current, { autoAlpha: 0, scaleX: 0 });
+      enteredPathname.current = pathname;
+      return;
+    }
+    if (enteredPathname.current === pathname) {
       gsap.set(stageRef.current, { clearProps: "all", autoAlpha: 1 });
       gsap.set(streakRef.current, { autoAlpha: 0, scaleX: 0 });
       return;
     }
+    enteredPathname.current = pathname;
     const timeline = gsap.timeline({ defaults: { ease: "expo.out" } });
     timeline
       .fromTo(stageRef.current, { x: 22, autoAlpha: 0.55 }, { x: 0, autoAlpha: 1, duration: 0.38, clearProps: "transform,opacity,visibility" }, 0)
@@ -103,6 +114,7 @@ export default function RouteMotionProvider({ children }: { children: ReactNode 
   }, { dependencies: [pathname, reducedMotion], scope: rootRef, revertOnUpdate: true });
 
   useEffect(() => {
+    const ripples = pressRipples.current;
     const onClick = (event: MouseEvent) => {
       const target = event.target;
       if (!(target instanceof Element)) return;
@@ -115,6 +127,7 @@ export default function RouteMotionProvider({ children }: { children: ReactNode 
     };
 
     const onPointerDown = (event: PointerEvent) => {
+      if (reducedMotion) return;
       const target = event.target;
       if (!(target instanceof Element)) return;
       const control = target.closest<HTMLElement>("button, [role='button']");
@@ -128,12 +141,16 @@ export default function RouteMotionProvider({ children }: { children: ReactNode 
       ripple.style.left = `${event.clientX - rect.left - size / 2}px`;
       ripple.style.top = `${event.clientY - rect.top - size / 2}px`;
       control.appendChild(ripple);
+      ripples.add(ripple);
       gsap.fromTo(ripple, { scale: 0.05, autoAlpha: 0.28 }, {
         scale: 1,
         autoAlpha: 0,
         duration: 0.5,
         ease: "expo.out",
-        onComplete: () => ripple.remove(),
+        onComplete: () => {
+          ripples.delete(ripple);
+          ripple.remove();
+        },
       });
     };
 
@@ -143,8 +160,13 @@ export default function RouteMotionProvider({ children }: { children: ReactNode 
       document.removeEventListener("click", onClick, true);
       document.removeEventListener("pointerdown", onPointerDown, true);
       navigationTimeline.current?.kill();
+      ripples.forEach(ripple => {
+        gsap.killTweensOf(ripple);
+        ripple.remove();
+      });
+      ripples.clear();
     };
-  }, [navigate, pathname]);
+  }, [navigate, pathname, reducedMotion]);
 
   const value = useMemo(() => ({ goBack, navigate }), [goBack, navigate]);
 

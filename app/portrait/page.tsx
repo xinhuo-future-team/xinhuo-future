@@ -17,11 +17,11 @@ import {
 const emptyPortrait = calculatePortrait([], 0);
 const categoryOptions = ["课程学习", "项目实践", "竞赛经历", "科研创新", "志愿服务", "实习实践", "教师评价", "个人复盘"];
 const dimensionColors: Record<AbilityDimension, string> = {
-  "专业学习": "#65a8ff",
-  "项目实践": "#8099d8",
-  "创新探索": "#4baed4",
-  "沟通协作": "#9aa8c8",
-  "职业准备": "#7986cb",
+  "专业学习": "var(--chart-blue-1)",
+  "项目实践": "var(--chart-blue-2)",
+  "创新探索": "var(--chart-blue-3)",
+  "沟通协作": "var(--chart-blue-4)",
+  "职业准备": "var(--chart-blue-5)",
 };
 
 function freshForm() {
@@ -181,9 +181,9 @@ export default function PortraitPage() {
           description="新增、删除或审核状态变化后，圆环会重新展开。"
           centerLabel="证据总数"
           data={[
-            { label: "已核验", value: portrait.verifiedEvidence, detail: "参与能力分数计算", color: "#3f8f72" },
-            { label: "待审核", value: portrait.pendingEvidence, detail: "暂不参与能力计算", color: "#f3b43f" },
-            { label: "其他", value: Math.max(0, portrait.totalEvidence - portrait.verifiedEvidence - portrait.pendingEvidence), detail: "被驳回或未满足条件", color: "#94948d" },
+            { label: "已核验", value: portrait.verifiedEvidence, detail: "参与能力分数计算", color: "var(--chart-blue-2)" },
+            { label: "待审核", value: portrait.pendingEvidence, detail: "暂不参与能力计算", color: "var(--chart-blue-5)" },
+            { label: "其他", value: Math.max(0, portrait.totalEvidence - portrait.verifiedEvidence - portrait.pendingEvidence), detail: "被驳回或未满足条件", color: "var(--chart-neutral)" },
           ]}
         />
       </>}

@@ -40,6 +40,15 @@ type Job = {
 const statusLabels: Record<ApplicationStatus, string> = {
   saved: "待投递", applied: "已投递", written_test: "笔试/测评", interview: "面试中", offer: "获得 Offer", rejected: "未通过", withdrawn: "已撤回",
 };
+const statusColors: Record<ApplicationStatus, string> = {
+  saved: "var(--chart-blue-6)",
+  applied: "var(--chart-blue-2)",
+  written_test: "var(--chart-blue-3)",
+  interview: "var(--chart-blue-4)",
+  offer: "var(--chart-blue-1)",
+  rejected: "var(--chart-blue-5)",
+  withdrawn: "var(--chart-neutral)",
+};
 const statusOrder: ApplicationStatus[] = ["saved", "applied", "written_test", "interview", "offer", "rejected", "withdrawn"];
 const blankJob = { title: "", company: "", city: "", employmentType: "实习", salary: "", sourceUrl: "", sourceName: "学生导入", description: "" };
 
@@ -205,7 +214,7 @@ export default function CareerWorkbench() {
         title="投递阶段分布"
         description="每次更新投递阶段与复盘后自动重绘。"
         centerLabel="投递记录"
-        data={statusOrder.map((status, index) => ({ label: statusLabels[status], value: counts[status], detail: `${statusLabels[status]}阶段的真实投递记录`, color: ["#94948d", "#5076b8", "#8c6db5", "#f3b43f", "#ff7a45", "#3f8f72", "#b45a64"][index] }))}
+        data={statusOrder.map(status => ({ label: statusLabels[status], value: counts[status], detail: `${statusLabels[status]}阶段的真实投递记录`, color: statusColors[status] }))}
       />
     </section>
 

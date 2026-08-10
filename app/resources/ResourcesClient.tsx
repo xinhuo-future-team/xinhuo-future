@@ -113,8 +113,8 @@ export default function ResourcesClient() {
       <section className="resource-viz-grid">
         <AnimatedBarChart title="公开资源分类" description="展示当前目录中的真实资源数量，不代表推荐排名。" data={[...new Set(resources.map(item => item.category))].map(categoryName => ({ label: categoryName, value: resources.filter(item => item.category === categoryName).length, detail: `${categoryName}类公开资源` }))} />
         <AnimatedDonutChart title="收藏状态" description="收藏变化后圆环会立即重新展开。" centerLabel="目录资源" data={[
-          { label: "已收藏", value: saved.length, detail: "已同步到你的云端收藏", color: "#ef4438" },
-          { label: "未收藏", value: Math.max(0, resources.length - saved.length), detail: "仍可浏览的目录资源", color: "#d7d7d1" },
+          { label: "已收藏", value: saved.length, detail: "已同步到你的云端收藏", color: "var(--chart-blue-2)" },
+          { label: "未收藏", value: Math.max(0, resources.length - saved.length), detail: "仍可浏览的目录资源", color: "var(--chart-neutral)" },
         ]} />
       </section>
       <div className="filter-tabs">{["全部", "课程", "竞赛", "项目", "活动", "服务", "已收藏"].map(item => <button className={category === item ? "active" : ""} onClick={() => setCategory(item)} key={item}>{item}{item === "已收藏" && saved.length > 0 ? ` ${saved.length}` : ""}</button>)}</div>

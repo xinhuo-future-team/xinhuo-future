@@ -111,8 +111,8 @@ export default function DecisionPage() {
           centerLabel="准备度"
           unit="%"
           data={[
-            { label: "已具备", value: plan.readiness, detail: "当前证据支持的准备度", color: "#ef4438" },
-            { label: "待补强", value: Math.max(0, 100 - plan.readiness), detail: "达到目标画像仍需补足的部分", color: "#d7d7d1" },
+            { label: "已具备", value: plan.readiness, detail: "当前证据支持的准备度", color: "var(--chart-blue-2)" },
+            { label: "待补强", value: Math.max(0, 100 - plan.readiness), detail: "达到目标画像仍需补足的部分", color: "var(--chart-neutral)" },
           ]}
         />
       </section>

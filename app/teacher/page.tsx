@@ -113,7 +113,7 @@ export default function TeacherPage() {
           label: dimension,
           value: reviews.filter(item => item.dimension === dimension).length,
           detail: `${dimension}相关佐证`,
-          color: ["#ef4438", "#ff7a45", "#f3b43f", "#3f8f72", "#5076b8"][index % 5],
+          color: ["var(--chart-blue-1)", "var(--chart-blue-2)", "var(--chart-blue-3)", "var(--chart-blue-4)", "var(--chart-blue-5)"][index % 5],
         }))}
       />
       <AnimatedBarChart

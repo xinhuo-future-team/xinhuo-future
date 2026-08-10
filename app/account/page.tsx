@@ -108,12 +108,12 @@ export default function AccountPage() {
     {(message || error) && <div className={`account-feedback ${error ? "error" : ""}`}>{error || message}</div>}
     <section className="account-viz-grid">
       <AnimatedDonutChart title="个人资料完整度" description="保存信息后，右上角头像与完整度会同步更新。" centerLabel="资料完整度" unit="%" data={[
-        { label: "已完善", value: profileCompleteness, detail: "已填写的个人与发展信息", color: "#ef4438" },
-        { label: "待完善", value: Math.max(0, 100 - profileCompleteness), detail: "仍可补充的信息", color: "#d7d7d1" },
+        { label: "已完善", value: profileCompleteness, detail: "已填写的个人与发展信息", color: "var(--chart-blue-2)" },
+        { label: "待完善", value: Math.max(0, 100 - profileCompleteness), detail: "仍可补充的信息", color: "var(--chart-neutral)" },
       ]} />
       <AnimatedDonutChart title="登录设备" description="设备退出或密码更新后，会话分布会重新渲染。" centerLabel="活跃会话" data={[
-        { label: "当前设备", value: sessions.filter(item => item.current).length, detail: "正在使用的当前会话", color: "#3f8f72" },
-        { label: "其他设备", value: sessions.filter(item => !item.current).length, detail: "可以随时退出的其他会话", color: "#f3b43f" },
+        { label: "当前设备", value: sessions.filter(item => item.current).length, detail: "正在使用的当前会话", color: "var(--chart-blue-2)" },
+        { label: "其他设备", value: sessions.filter(item => !item.current).length, detail: "可以随时退出的其他会话", color: "var(--chart-blue-6)" },
       ]} />
     </section>
     <section className="account-grid">

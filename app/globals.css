@@ -1481,11 +1481,10 @@ a { color: inherit; text-decoration: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  html:not([data-motion-preference="full"]), html:not([data-motion-preference="full"]) *, html:not([data-motion-preference="full"]) *::before, html:not([data-motion-preference="full"]) *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
 
-/* Premium dark interface refinement */
-@view-transition { navigation: auto; }
+/* Shared route motion is orchestrated by RouteMotionProvider. */
 
 @keyframes authStoryIn {
   from { opacity: 0; transform: translate3d(0, 18px, 0); filter: blur(6px); }
@@ -2662,7 +2661,7 @@ p { text-wrap: pretty; }
 .career-loading { color:var(--ink-dim); font-size:11px; }
 @media (max-width: 900px) { .career-loop-stats { grid-template-columns:repeat(2, minmax(0,1fr)); } .career-score-grid { grid-template-columns:repeat(2, minmax(0,1fr)); } .career-method { grid-template-columns:1fr; } .career-method aside { grid-column:auto; } .career-job-summary { grid-template-columns:38px minmax(0,1fr) auto; } .career-match-badge { display:none; } }
 @media (max-width: 640px) { .career-loop-intro, .career-import-head, .career-import footer, .career-job-source, .career-match-detail > header, .career-application-list header, .career-application-list footer { align-items:flex-start; flex-direction:column; } .career-form-grid, .career-match-notes { grid-template-columns:1fr; } .career-loop-stats { grid-template-columns:1fr 1fr; } .career-job-summary { grid-template-columns:34px minmax(0,1fr); } .career-job-actions { grid-column:1 / -1; justify-content:flex-end; } .career-pipeline-head { grid-template-columns:repeat(3, minmax(0,1fr)); } .application-event { grid-template-columns:1fr; } .career-match-detail footer { justify-content:stretch; flex-direction:column; } .career-match-detail footer button { justify-content:center; } }
-@media (prefers-reduced-motion: reduce) { .career-import, .career-loop-stats article, .career-job-record, .career-workspace-tabs button { animation:none !important; transition:none !important; } }
+@media (prefers-reduced-motion: reduce) { html:not([data-motion-preference="full"]) .career-import, html:not([data-motion-preference="full"]) .career-loop-stats article, html:not([data-motion-preference="full"]) .career-job-record, html:not([data-motion-preference="full"]) .career-workspace-tabs button { animation:none !important; transition:none !important; } }
 
 
 /* Linked job interview context */
@@ -3122,12 +3121,12 @@ p { text-wrap: pretty; }
   .live-console-footnote, .live-paused-note { align-items:flex-start; flex-direction:column; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mentor-state-speaking .mentor-gesture,
-  .mentor-state-listening .mentor-head-group,
-  .mentor-state-scoring .mentor-notebook,
-  .live-thinking-row > span,
-  .live-speech-status .live-speech-orb { animation:none !important; }
-  .mentor-state-thinking .mentor-head-group { transform:none; }
+  html:not([data-motion-preference="full"]) .mentor-state-speaking .mentor-gesture,
+  html:not([data-motion-preference="full"]) .mentor-state-listening .mentor-head-group,
+  html:not([data-motion-preference="full"]) .mentor-state-scoring .mentor-notebook,
+  html:not([data-motion-preference="full"]) .live-thinking-row > span,
+  html:not([data-motion-preference="full"]) .live-speech-status .live-speech-orb { animation:none !important; }
+  html:not([data-motion-preference="full"]) .mentor-state-thinking .mentor-head-group { transform:none; }
 }
 
 /* ═══════════════════════════════════════════
@@ -3513,12 +3512,12 @@ p { text-wrap: pretty; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .interview-studio-root .upload-zone,
-  .interview-studio-root .step-item,
-  .interview-studio-root .plan-question-item,
-  .interview-studio-root .live-transcript-entry {
+  html:not([data-motion-preference="full"]) .interview-studio-root .upload-zone,
+  html:not([data-motion-preference="full"]) .interview-studio-root .step-item,
+  html:not([data-motion-preference="full"]) .interview-studio-root .plan-question-item,
+  html:not([data-motion-preference="full"]) .interview-studio-root .live-transcript-entry {
     transition: none;
     transform: none !important;
   }
-  .interview-studio-root--active .live-mentor-panel::before { display: none; }
+  html:not([data-motion-preference="full"]) .interview-studio-root--active .live-mentor-panel::before { display: none; }
 }

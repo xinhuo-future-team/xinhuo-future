@@ -36,3 +36,9 @@ test("unresolved roles do not flash access-denied states", async () => {
   assert.doesNotMatch(adminHtml, /没有管理员权限/);
   assert.doesNotMatch(teacherHtml, /请前往管理中心/);
 });
+
+test("growth map export contains the animated four-year river", async () => {
+  const html = await readFile(`${projectRoot}/out/growth-map.html`, "utf8");
+  assert.match(html, /大学四年成长河流/);
+  assert.match(html, /journey-river-progress/);
+});

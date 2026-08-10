@@ -428,9 +428,9 @@ export default function GrowthMap() {
           description="提交佐证后进入审核，核验通过才计入完成。"
           centerLabel="当前任务"
           data={[
-            { label: "已核验", value: completed, detail: "已进入成长进度", color: "#3f8f72" },
-            { label: "审核中", value: pending, detail: "等待管理员核验", color: "#f3b43f" },
-            { label: "待佐证", value: Math.max(0, tasks.length - completed - pending), detail: "尚未提交有效佐证", color: "#94948d" },
+            { label: "已核验", value: completed, detail: "已进入成长进度", color: "var(--chart-blue-2)" },
+            { label: "审核中", value: pending, detail: "等待管理员核验", color: "var(--chart-blue-5)" },
+            { label: "待佐证", value: Math.max(0, tasks.length - completed - pending), detail: "尚未提交有效佐证", color: "var(--chart-neutral)" },
           ]}
         />
       </section>

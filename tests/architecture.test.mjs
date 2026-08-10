@@ -33,10 +33,15 @@ test("three group modules and backend domains exist", () => {
 test("the application shell provides shared navigation motion and account controls", () => {
   const layout = readFileSync(new URL("../app/layout.tsx", import.meta.url), "utf8");
   const portal = readFileSync(new URL("../modules/shared/components/PortalFrame.tsx", import.meta.url), "utf8");
+  const motionPreference = readFileSync(new URL("../modules/shared/motion/motion-preference.ts", import.meta.url), "utf8");
   assert.match(layout, /RouteMotionProvider/);
   assert.match(portal, /app-back/);
   assert.match(portal, /app-profile-menu/);
+  assert.match(portal, /app-motion-setting/);
   assert.match(portal, /@phosphor-icons\/react/);
+  assert.match(motionPreference, /"system"\s*\|\s*"full"\s*\|\s*"reduced"/);
+  assert.match(motionPreference, /xinhuo:motion-preference/);
+  assert.match(motionPreference, /!clientReady/);
   for (const route of ["dashboard", "growth-map", "portrait", "ai", "interview", "account", "teacher", "admin"]) {
     const page = readFileSync(new URL(`../app/${route}/page.tsx`, import.meta.url), "utf8");
     assert.match(page, /PortalFrame/, `${route} must use the shared shell`);
@@ -49,10 +54,18 @@ test("charts and four-year journey use composited, reduced-motion-aware animatio
   const legacyCss = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
   const redesignCss = readFileSync(new URL("../app/xinhuo-redesign.css", import.meta.url), "utf8");
   assert.match(charts, /scaleY/);
-  assert.match(charts, /strokeDashoffset/);
-  assert.match(charts, /prefers-reduced-motion/);
-  assert.match(journey, /xPercent:\s*-104/);
-  assert.match(journey, /scaleX/);
+  assert.match(charts, /viz-bar-rise/);
+  assert.match(charts, /strokeDasharray/);
+  assert.match(charts, /svgOrigin/);
+  assert.match(charts, /IntersectionObserver/);
+  assert.match(charts, /useMotionPreference/);
+  assert.match(journey, /journey-river-bank/);
+  assert.match(journey, /journey-river-progress/);
+  assert.match(journey, /fromScreenLeft/);
+  assert.match(journey, /strokeDashoffset/);
+  assert.match(journey, /overwrite:\s*"auto"/);
+  assert.match(journey, /clearProps:\s*"strokeDasharray,strokeDashoffset"/);
+  assert.match(journey, /useMotionPreference/);
   assert.doesNotMatch(`${legacyCss}\n${redesignCss}`, /transition:\s*all/);
 });
 
@@ -68,7 +81,8 @@ test("the 3D mentor and active interview stop wasting work off screen", () => {
   const motion = readFileSync(new URL("../modules/shared/motion/RouteMotionProvider.tsx", import.meta.url), "utf8");
   assert.match(mentor, /IntersectionObserver/);
   assert.match(mentor, /visibilitychange/);
-  assert.match(mentor, /prefers-reduced-motion/);
+  assert.match(mentor, /useMotionPreference/);
+  assert.match(interview, /useMotionPreference/);
   assert.match(interview, /data-navigation-guard/);
   assert.match(motion, /navigationAllowed/);
 });

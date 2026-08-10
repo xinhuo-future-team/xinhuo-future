@@ -150,9 +150,9 @@ export default function AdminPage() {
           description="按当前管理范围统计学生、教职工与管理员账号。"
           centerLabel="账号总数"
           data={[
-            { label: "学生", value: overview.accounts.students, detail: "当前范围内学生账号", color: "#5076b8" },
-            { label: "教职工", value: overview.accounts.staff, detail: "教师与辅导员账号", color: "#3f8f72" },
-            { label: "管理员", value: overview.accounts.admins, detail: "学院、学校与平台管理员", color: "#ef4438" },
+            { label: "学生", value: overview.accounts.students, detail: "当前范围内学生账号", color: "var(--chart-blue-2)" },
+            { label: "教职工", value: overview.accounts.staff, detail: "教师与辅导员账号", color: "var(--chart-blue-4)" },
+            { label: "管理员", value: overview.accounts.admins, detail: "学院、学校与平台管理员", color: "var(--chart-blue-6)" },
           ]}
         />
         <AnimatedBarChart

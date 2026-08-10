@@ -26,6 +26,7 @@ import {
 } from "@/modules/group-1-interview/client/interview-report-download";
 import type { VoiceCaptureStats } from "@/modules/group-1-interview/client/wav-audio";
 import { createResumeUploadId, splitResumeBase64 } from "@/modules/group-1-interview/client/resume-upload";
+import { useMotionPreference } from "@/modules/shared/motion/motion-preference";
 import {
   canUseLocalResumeOcr,
   extractResumeTextWithOcr,
@@ -58,7 +59,7 @@ const providerConsoles: Record<InterviewModelProvider, string> = {
 
 export default function InterviewPage() {
   const studioRef = useRef<HTMLDivElement>(null);
-  
+  const { reducedMotion } = useMotionPreference();
 
   /* ── 页面状态 ── */
   const [pageMode, setPageMode] = useState<PageMode>("setup");
@@ -135,7 +136,7 @@ export default function InterviewPage() {
 
   useGSAP(() => {
     const root = studioRef.current;
-    if (!root || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!root || reducedMotion) return;
 
     if (pageMode === "setup") {
       const panel = root.querySelector<HTMLElement>("[data-studio-panel]");
@@ -207,7 +208,7 @@ export default function InterviewPage() {
     }
   }, {
     scope: studioRef,
-    dependencies: [pageMode, setupStep, conversationLog.length, index, report?.calculatedAt],
+    dependencies: [pageMode, setupStep, conversationLog.length, index, report?.calculatedAt, reducedMotion],
     revertOnUpdate: true,
   });
 
