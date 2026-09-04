@@ -1,6 +1,8 @@
 .git
 .next
 node_modules
+!functions/xinhuo-api/node_modules
+!functions/xinhuo-api/node_modules/**
 .env
 .env.*
 !.env.example

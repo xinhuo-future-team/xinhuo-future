@@ -1,0 +1,29 @@
+# Shared platform surface: changes require visibility from all three groups.
+/app/page.tsx @xinhuo-future-team/group-1 @xinhuo-future-team/group-2 @xinhuo-future-team/group-3
+/app/account/ @xinhuo-future-team/group-1 @xinhuo-future-team/group-2 @xinhuo-future-team/group-3
+/app/admin/ @xinhuo-future-team/group-1 @xinhuo-future-team/group-2 @xinhuo-future-team/group-3
+/app/dashboard/ @xinhuo-future-team/group-1 @xinhuo-future-team/group-2 @xinhuo-future-team/group-3
+/app/teacher/ @xinhuo-future-team/group-1 @xinhuo-future-team/group-2 @xinhuo-future-team/group-3
+/modules/shared/ @xinhuo-future-team/group-1 @xinhuo-future-team/group-2 @xinhuo-future-team/group-3
+/functions/xinhuo-api/index.js @xinhuo-future-team/group-1 @xinhuo-future-team/group-2 @xinhuo-future-team/group-3
+/functions/xinhuo-api/domains/manifest.js @xinhuo-future-team/group-1 @xinhuo-future-team/group-2 @xinhuo-future-team/group-3
+/cloudbaserc.json @xinhuo-future-team/group-1 @xinhuo-future-team/group-2 @xinhuo-future-team/group-3
+/scripts/deploy-cloudbase.sh @xinhuo-future-team/group-1 @xinhuo-future-team/group-2 @xinhuo-future-team/group-3
+
+# Group 1: AI resume and interview.
+/app/interview/ @xinhuo-future-team/group-1
+/modules/group-1-interview/ @xinhuo-future-team/group-1
+/functions/xinhuo-api/domains/group-1-interview/ @xinhuo-future-team/group-1
+
+# Group 2: growth tasks, portrait, decisions and mentors.
+/app/growth-map/ @xinhuo-future-team/group-2
+/app/portrait/ @xinhuo-future-team/group-2
+/app/ai/ @xinhuo-future-team/group-2
+/app/resources/ @xinhuo-future-team/group-2
+/modules/group-2-growth/ @xinhuo-future-team/group-2
+/functions/xinhuo-api/domains/group-2-growth/ @xinhuo-future-team/group-2
+
+# Group 3: jobs, matching and application review.
+/app/career/ @xinhuo-future-team/group-3
+/modules/group-3-career/ @xinhuo-future-team/group-3
+/functions/xinhuo-api/domains/group-3-career/ @xinhuo-future-team/group-3

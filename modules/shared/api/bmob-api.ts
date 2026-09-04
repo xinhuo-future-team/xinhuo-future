@@ -53,6 +53,10 @@ export function subscribeUserProfile(listener: () => void) {
   return () => window.removeEventListener(PROFILE_EVENT, listener);
 }
 
+export function updateCachedUserProfile(profile: unknown) {
+  saveProfile(profile);
+}
+
 function clearSession() {
   if (typeof window !== "undefined") {
     window.localStorage.removeItem(SESSION_STORAGE_KEY);
@@ -122,7 +126,7 @@ export async function apiFetch(input: ApiInput, init?: RequestInit): Promise<Res
     const endpoint = `${base}${url.pathname.replace(/^\/api/, "")}${url.search}`;
     const response = await fetch(endpoint, { ...init, headers, body, credentials: "omit" });
 
-    if ((url.pathname === "/api/auth/login" || url.pathname === "/api/auth/me") && response.ok) {
+    if ((url.pathname === "/api/auth/login" || url.pathname === "/api/auth/me" || url.pathname === "/api/account") && response.ok) {
       const payload = await response.clone().json() as { sessionToken?: string; user?: unknown };
       if (payload.sessionToken) saveSession(payload.sessionToken);
       if (payload.user) saveProfile(payload.user);
